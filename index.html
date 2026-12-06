@@ -1,0 +1,253 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Catatan Tugas | To-Do List Localhost</title>
+  <link rel="stylesheet" href="assets/css/style.css">
+  <script src="assets/js/app.js" defer></script>
+</head>
+<body>
+  <header class="app-header">
+    <div class="container header-inner">
+      <div class="brand">
+        <span class="brand-name">Catatan Tugas</span>
+        <span class="brand-sub">Manajemen tugas harian berbasis MySQL</span>
+      </div>
+      <div class="summary-bar" aria-live="polite">
+        <span class="summary-item">Total: <strong id="totalCount">0</strong></span>
+        <span class="summary-item">Aktif: <strong id="activeCount">0</strong></span>
+        <span class="summary-item">Selesai: <strong id="completedCount">0</strong></span>
+      </div>
+    </div>
+  </header>
+
+  <main class="container app-layout">
+    <aside class="panel form-panel" aria-labelledby="formHeading">
+      <h1 id="formHeading" class="panel-title">Daftar Tugas</h1>
+      <p class="panel-desc">Tambahkan tugas baru atau kelola kategori untuk mengelompokkan pekerjaan Anda.</p>
+
+      <form id="createTaskForm" class="stack-form" novalidate>
+        <div class="field">
+          <label for="taskTitle">Judul Tugas <span class="required-mark" aria-hidden="true">*</span></label>
+          <input
+            type="text"
+            id="taskTitle"
+            name="title"
+            maxlength="160"
+            placeholder="Contoh: Rapikan laporan mingguan"
+            required
+          >
+        </div>
+
+        <div class="field-row">
+          <div class="field">
+            <label for="taskCategory">Kategori <span class="required-mark" aria-hidden="true">*</span></label>
+            <select id="taskCategory" name="category_id" required>
+              <option value="">Memuat kategori...</option>
+            </select>
+          </div>
+
+          <div class="field">
+            <label for="taskPriority">Prioritas</label>
+            <select id="taskPriority" name="priority_id">
+              <option value="1">Rendah</option>
+              <option value="2" selected>Sedang</option>
+              <option value="3">Tinggi</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="field">
+          <label for="taskDueDate">Tenggat Waktu</label>
+          <input type="date" id="taskDueDate" name="due_date">
+        </div>
+
+        <div class="field">
+          <label for="taskNotes">Catatan Tambahan</label>
+          <textarea
+            id="taskNotes"
+            name="notes"
+            rows="3"
+            placeholder="Detail singkat atau tautan referensi (opsional)"
+          ></textarea>
+        </div>
+
+        <div id="formFeedback" class="form-feedback" role="status" aria-live="polite" hidden></div>
+
+        <button type="submit" id="submitTaskBtn" class="btn btn-primary btn-block">
+          Simpan Tugas
+        </button>
+      </form>
+
+      <section class="category-box" aria-labelledby="categoryHeading">
+        <h2 id="categoryHeading" class="section-subtitle">Tambah Kategori</h2>
+        <form id="createCategoryForm" class="inline-form" novalidate>
+          <div class="field grow">
+            <label for="newCategoryName" class="sr-only">Nama kategori baru</label>
+            <input
+              type="text"
+              id="newCategoryName"
+              name="name"
+              maxlength="60"
+              placeholder="Nama kategori baru"
+              required
+            >
+          </div>
+          <button type="submit" id="submitCategoryBtn" class="btn btn-secondary">
+            Tambah
+          </button>
+        </form>
+        <div id="categoryFeedback" class="form-feedback" role="status" aria-live="polite" hidden></div>
+      </section>
+    </aside>
+
+    <section class="panel list-panel" aria-labelledby="listHeading">
+      <div class="toolbar">
+        <h2 id="listHeading" class="sr-only">Daftar Tugas Tersimpan</h2>
+
+        <div class="search-field">
+          <label for="searchInput" class="sr-only">Cari tugas</label>
+          <input
+            type="search"
+            id="searchInput"
+            placeholder="Cari judul atau catatan tugas..."
+            autocomplete="off"
+          >
+        </div>
+
+        <div class="filter-controls">
+          <div class="field-inline">
+            <label for="filterStatus" class="sr-only">Filter status</label>
+            <select id="filterStatus">
+              <option value="all">Semua Status</option>
+              <option value="active">Belum Selesai</option>
+              <option value="completed">Sudah Selesai</option>
+            </select>
+          </div>
+
+          <div class="field-inline">
+            <label for="filterCategory" class="sr-only">Filter kategori</label>
+            <select id="filterCategory">
+              <option value="all">Semua Kategori</option>
+            </select>
+          </div>
+
+          <div class="field-inline">
+            <label for="sortBy" class="sr-only">Urutkan tugas</label>
+            <select id="sortBy">
+              <option value="newest">Terbaru</option>
+              <option value="due_date">Tenggat Terdekat</option>
+              <option value="priority">Prioritas Tertinggi</option>
+            </select>
+          </div>
+        </div>
+      </div>
+
+      <div id="loadingState" class="state-box" role="status" aria-live="polite">
+        <div class="spinner" aria-hidden="true"></div>
+        <p class="state-title">Memuat daftar tugas...</p>
+        <p class="state-desc">Menghubungi database MySQL di server lokal.</p>
+      </div>
+
+      <div id="errorState" class="state-box state-error" role="alert" hidden>
+        <p class="state-title">Tidak dapat memuat data tugas</p>
+        <p id="errorMessage" class="state-desc">Periksa apakah Apache dan MySQL di XAMPP sudah berjalan.</p>
+        <button type="button" id="retryBtn" class="btn btn-secondary">Coba Lagi</button>
+      </div>
+
+      <div id="emptyState" class="state-box" hidden>
+        <p id="emptyTitle" class="state-title">Belum ada tugas tersimpan</p>
+        <p id="emptyDesc" class="state-desc">Gunakan formulir di samping untuk menambahkan tugas pertama Anda.</p>
+        <button type="button" id="resetFilterBtn" class="btn btn-secondary" hidden>Reset Pencarian</button>
+      </div>
+
+      <ul id="taskList" class="task-list" hidden></ul>
+    </section>
+  </main>
+
+  <footer class="app-footer">
+    <div class="container">
+      <p>Catatan Tugas: Aplikasi To-Do List Localhost (PHP, MySQL, HTML, CSS, JavaScript).</p>
+    </div>
+  </footer>
+
+  <!-- Modal Edit Tugas -->
+  <div id="editModal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="editModalTitle" hidden>
+    <div class="modal-card">
+      <div class="modal-header">
+        <h2 id="editModalTitle" class="modal-title">Ubah Tugas</h2>
+        <button type="button" id="closeEditModalBtn" class="icon-btn" aria-label="Tutup jendela ubah tugas">
+          <span aria-hidden="true">&times;</span>
+        </button>
+      </div>
+
+      <form id="editTaskForm" class="stack-form" novalidate>
+        <input type="hidden" id="editTaskId" name="id">
+
+        <div class="field">
+          <label for="editTaskTitle">Judul Tugas <span class="required-mark" aria-hidden="true">*</span></label>
+          <input type="text" id="editTaskTitle" name="title" maxlength="160" required>
+        </div>
+
+        <div class="field-row">
+          <div class="field">
+            <label for="editTaskCategory">Kategori <span class="required-mark" aria-hidden="true">*</span></label>
+            <select id="editTaskCategory" name="category_id" required></select>
+          </div>
+
+          <div class="field">
+            <label for="editTaskPriority">Prioritas</label>
+            <select id="editTaskPriority" name="priority_id">
+              <option value="1">Rendah</option>
+              <option value="2">Sedang</option>
+              <option value="3">Tinggi</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="field">
+          <label for="editTaskDueDate">Tenggat Waktu</label>
+          <input type="date" id="editTaskDueDate" name="due_date">
+        </div>
+
+        <div class="field">
+          <label for="editTaskNotes">Catatan Tambahan</label>
+          <textarea id="editTaskNotes" name="notes" rows="3"></textarea>
+        </div>
+
+        <div class="checkbox-field">
+          <input type="checkbox" id="editTaskCompleted" name="is_completed">
+          <label for="editTaskCompleted">Tandai tugas ini sudah selesai</label>
+        </div>
+
+        <div id="editFormFeedback" class="form-feedback" role="status" aria-live="polite" hidden></div>
+
+        <div class="modal-actions">
+          <button type="button" id="cancelEditBtn" class="btn btn-secondary">Batal</button>
+          <button type="submit" id="saveEditBtn" class="btn btn-primary">Simpan Perubahan</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Modal Konfirmasi Hapus -->
+  <div id="deleteModal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="deleteModalTitle" hidden>
+    <div class="modal-card modal-card-sm">
+      <div class="modal-header">
+        <h2 id="deleteModalTitle" class="modal-title">Hapus Tugas</h2>
+        <button type="button" id="closeDeleteModalBtn" class="icon-btn" aria-label="Tutup konfirmasi hapus">
+          <span aria-hidden="true">&times;</span>
+        </button>
+      </div>
+      <p class="modal-body-text">
+        Apakah Anda yakin ingin menghapus tugas <strong id="deleteTaskTitlePreview"></strong>? Tindakan ini tidak dapat dibatalkan.
+      </p>
+      <div class="modal-actions">
+        <button type="button" id="cancelDeleteBtn" class="btn btn-secondary">Batal</button>
+        <button type="button" id="confirmDeleteBtn" class="btn btn-danger">Hapus Tugas</button>
+      </div>
+    </div>
+  </div>
+</body>
+</html>
